@@ -1,0 +1,7 @@
+db/
+incremental_db/
+*.bak
+*.qws
+__pycache__/
+simulacao/sim/
+quartus/output_files/greybox_tmp/
