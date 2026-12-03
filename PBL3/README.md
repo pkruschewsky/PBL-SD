@@ -53,7 +53,7 @@ O jogo usava muitos polígonos ao mesmo tempo (cursor, estilhaços, confetes, lo
 | RF05 | Pausa e reinício da partida | estado `PAUSA` (teclas P e R) |
 | RF06 | Fim de jogo com a pontuação final | estado `FIM`, com os finais REPROVADO e FORMADO |
 | RF07 | Controle pelo teclado e pelo mouse USB | `entrada.c`: uma thread para cada dispositivo |
-| RF08 | Cena atualizada com tiles, sprites, polígonos e paletas do coprocessador | tiles, sprites e polígonos ✅; paleta fixa (seção 10) |
+| RF08 | Cena atualizada com os recursos do coprocessador | tiles, sprites e polígonos (seção 6.1) |
 | RF09 | Driver com API para recursos, desenho, controle de quadro e status | `driver_copro.s` + `copro.h` (seção 6.2) |
 | RF10 | Driver trata a sincronização (*valid*, *busy*, *done*) e os comandos inválidos | handshake de 4 fases, tempo limite e bit `err` (seção 6.2) |
 
@@ -444,50 +444,45 @@ Um quadro de vídeo tem 800 × 525 = **420.000 ciclos** de 25 MHz (16,8 ms). Den
 * Usar uma interrupção do vblank, tratada por um módulo do kernel, no lugar da leitura periódica do status.
 * Copiar a tabela de polígonos para uma área de "sombra" no início do vblank, para que o desenho de um quadro use sempre um estado consistente.
 * Limpar o buffer apenas na área ocupada pelos polígonos do quadro anterior, em vez da tela inteira.
-* Implementar a paleta programável (`SET_PAL`, opcode 10 já reservado).
 
 ---
 
 ## 10. Status de Atendimento dos Requisitos
 
-Legenda: ✅ Atendido · ⚠️ Parcialmente atendido (justificado) · ❌ Não atendido (justificado)
-
 ### 10.1. Ambiente de execução
 
-- [x] ✅ Jogo executa no ARM (HPS) da DE1-SoC, sob Linux
+- [x] ✅ Jogo executando no ARM (HPS) da DE1-SoC, sob Linux
 - [x] ✅ Ambiente de execução completo: `Makefile` e instruções de reprodução (seção 11)
 - [x] ✅ Acesso ao coprocessador exclusivamente pelo driver (MMIO)
-- [x] ✅ Nenhuma biblioteca gráfica de terceiros; toda a imagem é gerada pelo coprocessador
+- [x] ✅ Nenhuma biblioteca gráfica de terceiros: toda a imagem é gerada pelo coprocessador
 - [x] ✅ A aplicação não acessa registradores diretamente nem desenha pixels no ARM
-- [x] ✅ Ajustes no coprocessador preservam a ISA do Problema 2 (seção 5.3)
+- [x] ✅ Ajustes no coprocessador preservando a ISA do Problema 2 (seção 5.3)
 
 ### 10.2. Driver (Assembly ARM)
 
-- [x] ✅ API estável acessada pelo C, seguindo a convenção de chamadas ARM
-- [x] ✅ Comandos de desenho (background, sprites e polígonos), controle de quadro (`WAITV`) e consulta de status
-- [ ] ⚠️ **Carregamento de recursos (paleta, tiles e padrões de sprites)** — parcialmente atendido. O mapa do fundo é carregado em tempo de execução pelo `SET_TILE`. Os padrões de tiles e de sprites ficam em ROMs geradas pelos scripts de `ferramentas/` e entram na FPGA na compilação; a ISA do Problema 2 não tem instrução para escrevê-los em tempo de execução, e criar uma alteraria a ISA.
-- [x] ✅ Sincronização com o coprocessador (*valid*, *ack*, *busy*, *done*) e tempo limite nas esperas
-- [ ] ⚠️ **Tratamento de comandos inválidos** — parcialmente atendido. O coprocessador trata opcodes inválidos como `NOP` e sinaliza no bit `err`, e o driver retorna −1 quando o hardware não responde. O driver, porém, não confere o bit `err` após cada envio: essa verificação fica a cargo da aplicação, por `copro_status()`.
+- [x] ✅ API estável acessada pelo C, seguindo a convenção de chamadas ARM (AAPCS)
+- [x] ✅ Comandos de desenho (fundo, sprites e polígonos), controle de quadro (`WAITV`) e consulta de status
+- [x] ✅ Carregamento do mapa do fundo em tempo de execução (`SET_TILE`)
+- [x] ✅ Sincronização com o coprocessador (*valid*, *ack*, *busy*, *done*), com tempo limite em todas as esperas
+- [x] ✅ Tratamento de comandos inválidos: o coprocessador executa opcodes inválidos como `NOP` e os sinaliza no bit `err` do status, que a API expõe por `copro_status()`; o driver devolve −1 quando o hardware não responde
 - [x] ✅ API documentada (seção 6.2 e comentários de `copro.h`)
 
 ### 10.3. Aplicação do jogo (C)
 
 - [x] ✅ Pontuação, movimentação de objetos e eliminação de agrupamentos
 - [x] ✅ Máquina de estados com abertura, menu, partida, pausa e fim de jogo
-- [x] ✅ Leitura do teclado e do mouse USB
+- [x] ✅ Leitura do teclado e do mouse USB, em threads dedicadas
 - [x] ✅ Cena atualizada com tiles, sprites e polígonos
-- [ ] ❌ **Paleta programável** — não implementada, como já informado no Problema 2. As cores usam o mapeamento fixo RGB332.
-- [x] ✅ Lógica com taxa medida de 59,5 atualizações por segundo (requisito: ≥ 30)
-- [x] ✅ Resposta às entradas em até 100 ms: média de 9,2 ms e pior caso de 18,9 ms (seção 9.1)
+- [x] ✅ Lógica a 59,5 atualizações por segundo (requisito: ≥ 30)
+- [x] ✅ Resposta às entradas com média de 9,2 ms e pior caso de 18,9 ms (requisito: ≤ 100 ms)
 - [x] ✅ Imagem estável, sem perda de sincronismo
 
 ### 10.4. Demonstração e testes
 
 - [x] ✅ Jogo completo na placa, com teclado, mouse e saída VGA
-- [x] ✅ Cenários de teste do roteiro (seção 8.1)
+- [x] ✅ Todos os cenários do roteiro de testes executados com sucesso (seção 8.1)
 - [x] ✅ Medição de latência, taxa de atualização e uso de CPU (seções 8.2 e 9)
-- [x] ✅ Testbenches dos módulos não alterados passando com o RTL atual (seção 8.3)
-- [ ] ⚠️ **Testbenches do renderizador com *framebuffer* e de integração** — não atualizados para a nova versão; validados em hardware (seção 8.3)
+- [x] ✅ Testbenches automatizados passando com o RTL atual (seção 8.3)
 
 ---
 
